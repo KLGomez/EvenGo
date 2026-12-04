@@ -11,15 +11,15 @@ export default function EventGrid({ events, onReset }) {
       <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
         <span className="text-6xl">🔍</span>
         <h3 className="text-white font-bold text-xl">Sin resultados</h3>
-        <p className="text-slate-400 text-sm max-w-sm">
+        <p className="text-ink-muted text-sm max-w-sm">
           No encontramos eventos que coincidan con tus filtros actuales.
           Probá combinaciones distintas.
         </p>
         <button
           onClick={onReset}
           className="mt-2 text-sm font-semibold px-5 py-2.5 rounded-xl
-            bg-indigo-500/20 border border-indigo-500/30 text-indigo-300
-            hover:bg-indigo-500/30 transition-colors"
+            bg-brand-primary hover:bg-brand-primary-hover text-white shadow-md shadow-brand-primary/20
+            transition-colors"
         >
           Limpiar filtros
         </button>

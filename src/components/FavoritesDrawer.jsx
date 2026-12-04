@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import useFavorites from '../hooks/useFavorites';
+import { EventContext } from '../context/EventContext';
 import { formatDate } from '../utils/calendarUtils';
+import { focusEventCard } from '../utils/focusEventCard';
 
 /**
  * Panel Lateral Deslizable (Drawer) para visualizar y gestionar eventos guardados en Favoritos (Planner personal).
@@ -11,9 +13,18 @@ import { formatDate } from '../utils/calendarUtils';
  * @param {Function} props.onClose - Función callback para cerrar el drawer.
  * @param {Array} [props.favorites] - Array opcional de eventos favoritos.
  * @param {Function} [props.onRemove] - Función opcional para eliminar un evento de favoritos.
+ * @param {Function} [props.onNavigateToAgenda] - Callback opcional para navegar a la agenda desde otras vistas.
  */
-export default function FavoritesDrawer({ isOpen, onClose, favorites: favoritesProp, onRemove }) {
+export default function FavoritesDrawer({
+  isOpen,
+  onClose,
+  favorites: favoritesProp,
+  onRemove,
+  onNavigateToAgenda,
+}) {
   const { favorites: favoritesHook, toggleFavorite } = useFavorites();
+  const eventCtx = useContext(EventContext);
+  const resetFilters = eventCtx?.resetFilters;
 
   const favorites = favoritesProp ?? favoritesHook;
   const handleRemove = onRemove ?? toggleFavorite;
@@ -22,25 +33,25 @@ export default function FavoritesDrawer({ isOpen, onClose, favorites: favoritesP
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity duration-300 flex justify-end"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm transition-opacity duration-300 flex justify-end"
       onClick={onClose}
     >
       {/* Panel Lateral */}
       <aside
         onClick={(e) => e.stopPropagation()}
-        className={`fixed top-0 right-0 h-full w-full max-w-md bg-slate-900 border-l border-white/10 shadow-2xl p-6 transform transition-transform duration-300 overflow-y-auto z-50 flex flex-col gap-6 ${
+        className={`fixed top-0 right-0 h-full w-full max-w-md bg-surface-elevated border-l border-border-subtle shadow-2xl p-6 transform transition-transform duration-300 overflow-y-auto z-50 flex flex-col gap-6 ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {/* Header del Panel */}
-        <div className="flex items-center justify-between pb-4 border-b border-white/10">
+        <div className="flex items-center justify-between pb-4 border-b border-border-subtle">
           <div className="flex items-center gap-2">
             <span className="text-xl">❤️</span>
             <h2 className="text-lg font-bold text-white tracking-tight">
               Mis Eventos Guardados
             </h2>
             {favorites.length > 0 && (
-              <span className="ml-1.5 px-2 py-0.5 text-xs font-bold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
+              <span className="ml-1.5 px-2 py-0.5 text-xs font-bold rounded-full bg-brand-magenta/15 text-brand-magenta border border-brand-magenta/30">
                 {favorites.length}
               </span>
             )}
@@ -50,7 +61,7 @@ export default function FavoritesDrawer({ isOpen, onClose, favorites: favoritesP
             type="button"
             onClick={onClose}
             aria-label="Cerrar panel"
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
+            className="p-2 rounded-xl text-ink-muted hover:text-white hover:bg-surface-hover active:scale-95 transition-all"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -69,10 +80,10 @@ export default function FavoritesDrawer({ isOpen, onClose, favorites: favoritesP
         <div className="flex-1 flex flex-col">
           {favorites.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-3">
-              <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl">
+              <div className="w-16 h-16 rounded-2xl bg-surface border border-border-subtle flex items-center justify-center text-3xl">
                 📌
               </div>
-              <p className="text-slate-400 text-sm font-medium leading-relaxed max-w-xs">
+              <p className="text-ink-muted text-sm font-medium leading-relaxed max-w-xs">
                 Aún no guardaste ningún evento para tu ruta.
               </p>
             </div>
@@ -84,11 +95,15 @@ export default function FavoritesDrawer({ isOpen, onClose, favorites: favoritesP
                 const formattedDate = typeof event === 'object' && event?.date ? formatDate(event.date) : '';
                 const time = typeof event === 'object' && event?.time ? `${event.time} hs` : '';
                 const dateTime = [formattedDate, time].filter(Boolean).join(' • ');
+                const targetUrl =
+                  typeof event === 'object' && event !== null
+                    ? event.url || event.link
+                    : null;
 
                 return (
                   <div
                     key={eventId}
-                    className="flex items-center justify-between gap-3 p-4 rounded-xl bg-slate-800/50 border border-white/10 hover:border-white/20 transition-all group"
+                    className="flex items-center justify-between gap-3 p-4 rounded-xl bg-surface border border-border-subtle hover:border-border-strong transition-all group"
                   >
                     {/* Contenedor interactivo de información del evento con redirección */}
                     <div
@@ -96,38 +111,23 @@ export default function FavoritesDrawer({ isOpen, onClose, favorites: favoritesP
                         if (typeof onClose === 'function') {
                           onClose();
                         }
-                        const el =
-                          document.getElementById(`event-${eventId}`) ||
-                          document.getElementById(String(eventId));
-                        if (el) {
-                          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                          const cls = [
-                            'ring-4',
-                            'ring-pink-500',
-                            'bg-indigo-900/40',
-                            'scale-[1.03]',
-                            'shadow-[0_0_40px_rgba(236,72,153,0.4)]',
-                            'z-10',
-                          ];
-                          el.classList.add(...cls);
-                          setTimeout(() => el.classList.remove(...cls), 3000);
-                        } else {
-                          const targetUrl =
-                            typeof event === 'object' && event !== null
-                              ? event.url || event.link
-                              : null;
-                          if (targetUrl) {
-                            window.open(targetUrl, '_blank');
-                          }
-                        }
+                        focusEventCard(eventId, {
+                          resetFilters,
+                          onChangeView: onNavigateToAgenda,
+                          onNotFound: () => {
+                            if (targetUrl) {
+                              window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                            }
+                          },
+                        });
                       }}
-                      className="flex flex-col gap-1 min-w-0 flex-1 cursor-pointer hover:bg-slate-700/30 transition-colors rounded-lg p-1 -ml-1"
+                      className="flex flex-col gap-1 min-w-0 flex-1 cursor-pointer hover:bg-surface-hover/50 transition-colors rounded-lg p-1 -ml-1"
                     >
-                      <h4 className="text-white text-sm font-semibold truncate leading-snug group-hover:text-indigo-300 transition-colors">
+                      <h4 className="text-white text-sm font-semibold truncate leading-snug group-hover:text-brand-primary transition-colors">
                         {title}
                       </h4>
                       {dateTime && (
-                        <p className="text-xs text-slate-400 flex items-center gap-1.5">
+                        <p className="text-xs text-ink-muted flex items-center gap-1.5">
                           <span>📅</span>
                           <span className="capitalize truncate">{dateTime}</span>
                         </p>
@@ -143,7 +143,7 @@ export default function FavoritesDrawer({ isOpen, onClose, favorites: favoritesP
                       }}
                       title="Eliminar de favoritos"
                       aria-label={`Eliminar ${title} de favoritos`}
-                      className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 active:scale-95 transition-all flex-shrink-0"
+                      className="p-2 rounded-lg text-ink-muted hover:text-brand-magenta hover:bg-brand-magenta/10 active:scale-95 transition-all flex-shrink-0"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"

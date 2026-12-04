@@ -2,36 +2,36 @@ import React from 'react';
 import { buildGoogleCalendarUrl, formatDate } from '../utils/calendarUtils';
 import useFavorites from '../hooks/useFavorites';
 
-// Paleta de colores por categoría
+// Paleta editorial de colores por categoría
 const CATEGORY_STYLES = {
   Musical: {
-    pill: 'bg-violet-500/20 text-violet-300 border border-violet-500/30',
-    accent: 'from-violet-600 to-purple-700',
+    pill: 'bg-brand-gold/15 text-brand-gold border border-brand-gold/30',
+    accent: 'from-[#FFB800] to-[#FF4518]',
     icon: '🎵',
-    glow: 'group-hover:shadow-violet-500/20',
+    glow: 'group-hover:shadow-brand-primary/20',
   },
   Deportivo: {
-    pill: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
-    accent: 'from-emerald-600 to-teal-700',
+    pill: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+    accent: 'from-emerald-500 to-teal-600',
     icon: '⚡',
     glow: 'group-hover:shadow-emerald-500/20',
   },
   Cultural: {
-    pill: 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
-    accent: 'from-amber-600 to-orange-700',
+    pill: 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30',
+    accent: 'from-cyan-500 to-sky-600',
     icon: '🎭',
-    glow: 'group-hover:shadow-amber-500/20',
+    glow: 'group-hover:shadow-cyan-500/20',
   },
   Gastronomía: {
-    pill: 'bg-rose-500/20 text-rose-300 border border-rose-500/30',
-    accent: 'from-rose-600 to-pink-700',
+    pill: 'bg-brand-magenta/15 text-rose-300 border border-brand-magenta/30',
+    accent: 'from-[#E11D74] to-rose-600',
     icon: '🍽️',
-    glow: 'group-hover:shadow-rose-500/20',
+    glow: 'group-hover:shadow-brand-magenta/20',
   },
 };
 
 /**
- * Tarjeta individual de evento con diseño glassmorphism.
+ * Tarjeta individual de evento con diseño editorial oscuro.
  * Incluye botón de guardar en favoritos, visitar la URL del evento y agregar a Google Calendar.
  */
 export default function EventCard({ event }) {
@@ -53,7 +53,7 @@ export default function EventCard({ event }) {
     <article
       id={`event-${event.id}`}
       className={`group relative flex flex-col rounded-2xl overflow-hidden
-        bg-white/5 backdrop-blur-md border border-white/10
+        bg-surface border border-border-subtle hover:border-border-strong
         shadow-lg hover:shadow-2xl ${style.glow}
         transition-all duration-300 hover:-translate-y-1`}
     >
@@ -73,8 +73,8 @@ export default function EventCard({ event }) {
             <span
               className={`text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded-md ${
                 eventIsFree
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                  : 'bg-brand-gold/15 text-brand-gold border border-brand-gold/30'
               }`}
             >
               {eventIsFree ? 'Gratis' : 'De pago'}
@@ -90,14 +90,14 @@ export default function EventCard({ event }) {
             }}
             aria-label={favorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
             title={favorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-            className="p-2 rounded-full bg-slate-900/60 backdrop-blur-md border border-white/20 shadow-lg hover:bg-slate-800 hover:scale-105 active:scale-95 transition-all duration-300"
+            className="p-2 rounded-full bg-surface-elevated border border-border-subtle shadow-lg hover:bg-surface-hover hover:scale-105 active:scale-95 transition-all duration-300"
           >
             {favorite ? (
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 fill="currentColor"
-                className="w-5 h-5 text-rose-500"
+                className="w-5 h-5 text-brand-magenta"
               >
                 <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
               </svg>
@@ -108,7 +108,7 @@ export default function EventCard({ event }) {
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5 text-white/80"
+                className="w-5 h-5 text-ink-secondary"
               >
                 <path
                   strokeLinecap="round"
@@ -126,18 +126,18 @@ export default function EventCard({ event }) {
         </h3>
 
         {/* Descripción */}
-        <p className="text-slate-400 text-sm leading-relaxed line-clamp-3 flex-1">
+        <p className="text-ink-muted text-sm leading-relaxed line-clamp-3 flex-1">
           {event.description}
         </p>
 
         {/* Meta: fecha, hora y ubicación */}
-        <div className="flex flex-col gap-1.5 pt-1 border-t border-white/10">
-          <div className="flex items-center gap-2 text-slate-300 text-xs">
-            <span className="text-slate-500">📅</span>
+        <div className="flex flex-col gap-1.5 pt-2 border-t border-border-subtle">
+          <div className="flex items-center gap-2 text-ink-secondary text-xs">
+            <span className="text-ink-subtle">📅</span>
             <span className="font-medium capitalize">{formattedDate} • {event.time} hs</span>
           </div>
-          <div className="flex items-center gap-2 text-slate-300 text-xs">
-            <span className="text-slate-500">📍</span>
+          <div className="flex items-center gap-2 text-ink-secondary text-xs">
+            <span className="text-ink-subtle">📍</span>
             <span>{event.address || event.location}</span>
           </div>
         </div>
@@ -149,9 +149,9 @@ export default function EventCard({ event }) {
             target="_blank"
             rel="noopener noreferrer"
             id={`go-to-event-${event.id}`}
-            className={`flex-1 text-center text-xs font-semibold py-2.5 px-3 rounded-xl
-              bg-gradient-to-r ${style.accent} text-white
-              hover:opacity-90 active:scale-95 transition-all duration-150`}
+            className="flex-1 text-center text-xs font-semibold py-2.5 px-3 rounded-xl
+              bg-brand-primary hover:bg-brand-primary-hover text-white shadow-sm shadow-brand-primary/20
+              active:scale-95 transition-all duration-150"
           >
             Ir al evento →
           </a>
@@ -162,8 +162,8 @@ export default function EventCard({ event }) {
             id={`add-calendar-${event.id}`}
             title="Agregar a Google Calendar"
             className="flex-1 text-center text-xs font-semibold py-2.5 px-3 rounded-xl
-              bg-white/10 text-slate-200 border border-white/10
-              hover:bg-white/20 active:scale-95 transition-all duration-150"
+              bg-surface-elevated text-ink-secondary border border-border-subtle
+              hover:bg-surface-hover hover:text-white active:scale-95 transition-all duration-150"
           >
             📆 Agregar
           </a>

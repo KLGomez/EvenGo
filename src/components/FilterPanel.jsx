@@ -9,18 +9,18 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
   return (
     <aside className="w-full sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto custom-scrollbar pr-1">
       <div
-        className="bg-white/5 backdrop-blur-md border border-white/10
+        className="bg-surface border border-border-subtle
           rounded-2xl p-5 flex flex-col gap-5"
       >
         {/* Header del panel */}
         <div className="flex items-center justify-between">
           <h2 className="text-white font-bold text-base flex items-center gap-2">
-            <span className="text-indigo-400">⚙️</span> Filtros
+            <span className="text-brand-primary">⚙️</span> Filtros
           </h2>
           <button
             onClick={onReset}
             id="reset-filters-btn"
-            className="text-xs text-slate-400 hover:text-white transition-colors underline underline-offset-2"
+            className="text-xs text-ink-muted hover:text-white transition-colors underline underline-offset-2"
           >
             Limpiar todo
           </button>
@@ -28,7 +28,7 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
 
         {/* Buscador de texto */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <label className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
             Buscar
           </label>
           <input
@@ -37,15 +37,15 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
             placeholder="Nombre o descripción..."
             value={filters.searchText}
             onChange={(e) => onFilterChange('searchText', e.target.value)}
-            className="w-full bg-white/10 text-white placeholder-slate-500
-              border border-white/10 rounded-xl px-4 py-2.5 text-sm
-              focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition"
+            className="w-full bg-surface-elevated text-white placeholder-ink-subtle
+              border border-border-subtle rounded-xl px-4 py-2.5 text-sm
+              focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/40 transition"
           />
         </div>
 
         {/* Filtro de Categoría (pills) */}
         <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <label className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
             Categoría
           </label>
           <div className="flex flex-wrap gap-2">
@@ -57,8 +57,8 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
                 className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-all duration-150 active:scale-95
                   ${
                     filters.category === cat
-                      ? 'bg-indigo-500 border-indigo-400 text-white shadow-lg shadow-indigo-500/30'
-                      : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/15'
+                      ? 'bg-brand-primary border-brand-primary text-white shadow-lg shadow-brand-primary/25'
+                      : 'bg-surface-elevated border-border-subtle text-ink-secondary hover:bg-surface-hover hover:text-white'
                   }`}
               >
                 {cat}
@@ -71,7 +71,7 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="zone-filter"
-            className="text-xs font-semibold text-slate-400 uppercase tracking-wider"
+            className="text-xs font-semibold text-ink-muted uppercase tracking-wider"
           >
             Zona / Barrio
           </label>
@@ -79,9 +79,9 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
             id="zone-filter"
             value={filters.location}
             onChange={(e) => onFilterChange('location', e.target.value)}
-            className="w-full bg-slate-800 text-white border border-white/10
+            className="w-full bg-surface-elevated text-white border border-border-subtle
               rounded-xl px-4 py-2.5 text-sm appearance-none cursor-pointer
-              focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition"
+              focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/40 transition"
           >
             {ZONES.map((zone) => (
               <option key={zone} value={zone}>
@@ -95,7 +95,7 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="price-filter"
-            className="text-xs font-semibold text-slate-400 uppercase tracking-wider"
+            className="text-xs font-semibold text-ink-muted uppercase tracking-wider"
           >
             Precio
           </label>
@@ -103,9 +103,9 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
             id="price-filter"
             value={filters.price || 'Todos'}
             onChange={(e) => onFilterChange('price', e.target.value)}
-            className="w-full bg-slate-900 text-slate-300 border border-white/10
+            className="w-full bg-surface-elevated text-ink-secondary border border-border-subtle
               rounded-xl px-4 py-2.5 text-sm appearance-none cursor-pointer
-              focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+              focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/40 transition"
           >
             <option value="Todos">Todos los precios</option>
             <option value="Gratis">Gratis</option>
@@ -115,7 +115,7 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
 
         {/* Filtro de Fecha */}
         <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <label className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
             Fecha
           </label>
           <div className="flex flex-col gap-1.5">
@@ -127,8 +127,8 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
                 className={`text-sm font-medium px-4 py-2.5 rounded-xl text-left border transition-all duration-150
                   ${
                     filters.dateRange === df.value
-                      ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300'
-                      : 'bg-white/5 border-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200'
+                      ? 'bg-brand-primary/15 border-brand-primary/50 text-brand-primary font-semibold'
+                      : 'bg-surface-elevated border-border-subtle text-ink-muted hover:bg-surface-hover hover:text-white'
                   }`}
               >
                 {df.label}
@@ -138,9 +138,9 @@ export default function FilterPanel({ filters, onFilterChange, onReset, resultCo
         </div>
 
         {/* Contador de resultados */}
-        <div className="pt-2 border-t border-white/10 text-center">
-          <p className="text-slate-400 text-xs">
-            <span className="text-indigo-300 font-bold text-sm">{resultCount}</span>{' '}
+        <div className="pt-2 border-t border-border-subtle text-center">
+          <p className="text-ink-muted text-xs">
+            <span className="text-brand-gold font-bold text-sm">{resultCount}</span>{' '}
             evento{resultCount !== 1 ? 's' : ''} encontrado{resultCount !== 1 ? 's' : ''}
           </p>
         </div>

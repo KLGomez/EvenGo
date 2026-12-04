@@ -336,8 +336,7 @@ describe('ChatBot Component - UI States & Conditional Rendering', () => {
     expect(eventCard.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
 
     // 3. Debe haberse aplicado el feedback visual destacado
-    expect(eventCard.classList.contains('ring-4')).toBe(true);
-    expect(eventCard.classList.contains('ring-pink-500')).toBe(true);
+    expect(eventCard.classList.contains('event-card-highlight')).toBe(true);
 
     eventCard.remove();
   });
@@ -417,7 +416,7 @@ describe('ChatBot Component - UI States & Conditional Rendering', () => {
 
     // 2. scrollIntoView invocado en la tarjeta del evento
     expect(primaryEventCard.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
-    expect(primaryEventCard.classList.contains('ring-pink-500')).toBe(true);
+    expect(primaryEventCard.classList.contains('event-card-highlight')).toBe(true);
 
     primaryEventCard.remove();
   });

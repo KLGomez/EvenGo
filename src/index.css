@@ -3,6 +3,28 @@
 
 @import "tailwindcss";
 
+@theme {
+  /* Superficies (Carbón Neutro, sin tinte azulado) */
+  --color-canvas: #0B0B0D;
+  --color-surface: #141417;
+  --color-surface-elevated: #1C1C21;
+  --color-surface-hover: #26262C;
+  --color-border-subtle: #27272D;
+  --color-border-strong: #383842;
+
+  /* Jerarquía Tipográfica Alto Contraste (Neutra, sin tinte slate) */
+  --color-ink-primary: #FAFAFA;
+  --color-ink-secondary: #D4D4D8;
+  --color-ink-muted: #A1A1AA;
+  --color-ink-subtle: #7A7A85;
+
+  /* Marca y Acentos Cálidos (Identidad LINDA) */
+  --color-brand-primary: #FF4518;
+  --color-brand-primary-hover: #FF5E36;
+  --color-brand-gold: #FFB800;
+  --color-brand-magenta: #E11D74;
+}
+
 @layer base {
   *, *::before, *::after {
     box-sizing: border-box;
@@ -17,7 +39,8 @@
 
   body {
     margin: 0;
-    background-color: #020817;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
   }
 
   /* Custom scrollbar */
@@ -25,14 +48,14 @@
     width: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #0f172a;
+    background: var(--color-canvas);
   }
   ::-webkit-scrollbar-thumb {
-    background: #334155;
+    background: var(--color-border-subtle);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #475569;
+    background: var(--color-border-strong);
   }
 }
 
@@ -68,6 +91,10 @@
   }
 }
 
+.event-card-highlight {
+  @apply ring-4 ring-[#FF4518] bg-[#FF4518]/10 shadow-[0_0_40px_rgba(255,69,24,0.35)] scale-[1.02] z-10;
+}
+
 /* ==========================================================================
    Estilos de Impresión Ejecutiva / Exportación a PDF (@media print)
    ========================================================================== */
@@ -93,8 +120,8 @@
   /* 3. Renderizado fidedigno de colores corporativos e iluminación */
   html,
   body {
-    background-color: #0b1120 !important;
-    color: #f8fafc !important;
+    background-color: #0B0B0D !important;
+    color: #FAFAFA !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     width: 100% !important;
@@ -140,6 +167,6 @@
 
   /* 8. Asegurar bordes nítidos en tarjetas en impresión */
   .print-card-border {
-    border-color: #334155 !important;
+    border-color: #27272D !important;
   }
 }

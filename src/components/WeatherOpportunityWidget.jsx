@@ -68,39 +68,39 @@ export function WeatherOpportunityWidget({ events = [] }) {
   const renderWeatherIcon = (iconType, className = 'w-5 h-5') => {
     switch (iconType) {
       case 'rain':
-        return <CloudRain className={`${className} text-indigo-400`} />;
+        return <CloudRain className={`${className} text-sky-400`} />;
       case 'cloud-sun':
-        return <CloudSun className={`${className} text-amber-300`} />;
+        return <CloudSun className={`${className} text-brand-gold`} />;
       case 'lightning':
-        return <CloudLightning className={`${className} text-purple-400`} />;
+        return <CloudLightning className={`${className} text-brand-gold`} />;
       case 'sun':
       default:
-        return <Sun className={`${className} text-amber-400`} />;
+        return <Sun className={`${className} text-brand-gold`} />;
     }
   };
 
   return (
     <section
       aria-label="Índice de Clima y Oportunidad"
-      className="relative rounded-2xl border border-slate-800 bg-[#131b2f] px-4 py-3 sm:px-5 sm:py-3.5 shadow-lg mb-6 transition-all duration-300"
+      className="relative rounded-2xl border border-border-subtle bg-surface px-4 py-3 sm:px-5 sm:py-3.5 shadow-lg mb-6 transition-all duration-300"
     >
       {/* Resplandor ambiental de fondo sutil */}
       <div
         className={`pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full blur-3xl transition-all duration-700 opacity-60 ${
-          isFavorable ? 'bg-emerald-500/10' : 'bg-fuchsia-500/10'
+          isFavorable ? 'bg-emerald-500/10' : 'bg-brand-primary/10'
         }`}
         aria-hidden="true"
       />
 
       {/* ── Micro-barra superior: Identificación y Badge de Estado ── */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-800/60 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-border-subtle text-xs">
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-slate-300 flex items-center gap-1.5 text-xs">
-            <Compass className="w-3.5 h-3.5 text-indigo-400" />
+          <span className="font-semibold text-ink-secondary flex items-center gap-1.5 text-xs">
+            <Compass className="w-3.5 h-3.5 text-brand-primary" />
             Índice de Clima y Oportunidad
           </span>
-          <span className="text-slate-600 hidden sm:inline">•</span>
-          <span className="text-slate-400 text-[11px] hidden sm:inline">
+          <span className="text-ink-subtle hidden sm:inline">•</span>
+          <span className="text-ink-muted text-[11px] hidden sm:inline">
             Pronóstico en Buenos Aires & Recomendaciones
           </span>
         </div>
@@ -115,7 +115,7 @@ export function WeatherOpportunityWidget({ events = [] }) {
             } ${
               isFavorable
                 ? 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                : 'bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/30'
+                : 'bg-brand-gold/10 hover:bg-brand-gold/20 text-brand-gold border-brand-gold/30'
             }`}
             title={
               metrics.recommendedEvents.length > 0
@@ -125,7 +125,7 @@ export function WeatherOpportunityWidget({ events = [] }) {
           >
             <span
               className={`w-1.5 h-1.5 rounded-full animate-pulse ${
-                isFavorable ? 'bg-emerald-400' : 'bg-fuchsia-400'
+                isFavorable ? 'bg-emerald-400' : 'bg-brand-gold'
               }`}
             />
             <span>
@@ -144,16 +144,16 @@ export function WeatherOpportunityWidget({ events = [] }) {
 
           {/* Popover flotante de sugerencias al hacer clic en el badge */}
           {showSuggestions && metrics.recommendedEvents.length > 0 && (
-            <div className="absolute right-0 top-full mt-2 w-72 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95">
-              <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2 pb-1.5 border-b border-slate-800">
+            <div className="absolute right-0 top-full mt-2 w-72 bg-surface-elevated/95 backdrop-blur-md border border-border-subtle rounded-xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95">
+              <div className="flex items-center justify-between text-[11px] text-ink-muted mb-2 pb-1.5 border-b border-border-subtle">
                 <span className="font-bold text-white flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-400" />
+                  <Sparkles className="w-3 h-3 text-brand-gold" />
                   {isFavorable ? 'Recomendados al Aire Libre' : 'Recomendados Bajo Techo'}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowSuggestions(false)}
-                  className="text-slate-400 hover:text-white text-xs px-1"
+                  className="text-ink-muted hover:text-white text-xs px-1"
                 >
                   ✕
                 </button>
@@ -166,21 +166,21 @@ export function WeatherOpportunityWidget({ events = [] }) {
                       key={event.id || event.title}
                       to={targetUrl}
                       onClick={() => setShowSuggestions(false)}
-                      className="block p-2 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-slate-600 transition-all text-left group"
+                      className="block p-2 rounded-lg bg-surface hover:bg-surface-hover border border-border-subtle hover:border-border-strong transition-all text-left group"
                     >
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                      <div className="flex items-center justify-between text-[10px] text-ink-muted mb-0.5">
                         <span
                           className={`font-semibold ${
-                            isFavorable ? 'text-emerald-400' : 'text-fuchsia-400'
+                            isFavorable ? 'text-emerald-400' : 'text-brand-gold'
                           }`}
                         >
                           {event.category}
                         </span>
                         <span className="truncate">{event.location || 'Buenos Aires'}</span>
                       </div>
-                      <div className="text-xs font-bold text-white group-hover:text-indigo-300 truncate flex items-center justify-between">
+                      <div className="text-xs font-bold text-white group-hover:text-brand-primary truncate flex items-center justify-between">
                         <span className="truncate">{event.title}</span>
-                        <ArrowUpRight className="w-3 h-3 text-slate-500 group-hover:text-white flex-shrink-0" />
+                        <ArrowUpRight className="w-3 h-3 text-ink-subtle group-hover:text-white flex-shrink-0" />
                       </div>
                     </Link>
                   );
@@ -193,21 +193,21 @@ export function WeatherOpportunityWidget({ events = [] }) {
 
       {/* ── Franja Horizontal Unificada (Izquierda • Centro • Derecha) ── */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 lg:gap-6">
-        
+
         {/* 1. IZQUIERDA: Clima actual en una sola línea compacta */}
         <div className="flex items-center gap-2.5 min-w-0 flex-shrink-0">
-          <div className="p-1.5 rounded-xl bg-slate-800/60 border border-slate-700/50 flex items-center justify-center">
+          <div className="p-1.5 rounded-xl bg-surface-elevated border border-border-subtle flex items-center justify-center">
             {renderWeatherIcon(currentWeather.icon, 'w-6 h-6')}
           </div>
           <div className="flex items-baseline gap-2 min-w-0">
             <span className="text-2xl font-black text-white tracking-tight">
               {currentWeather.temperature}°C
             </span>
-            <span className="text-slate-500 text-xs">•</span>
-            <span className="text-xs font-semibold text-slate-200 capitalize truncate">
+            <span className="text-ink-subtle text-xs">•</span>
+            <span className="text-xs font-semibold text-ink-secondary capitalize truncate">
               {currentWeather.conditionText}
             </span>
-            <span className="text-[11px] text-slate-400 hidden xl:inline">
+            <span className="text-[11px] text-ink-muted hidden xl:inline">
               (💧 {currentWeather.precipitationProb}% lluvia • 💨 {currentWeather.windSpeed} km/h)
             </span>
           </div>
@@ -222,7 +222,7 @@ export function WeatherOpportunityWidget({ events = [] }) {
                 Ventana Óptima para Salidas al Aire Libre ({metrics.outdoorPercentage}% Al Aire Libre)
               </span>
             ) : (
-              <span className="font-bold text-fuchsia-300 flex items-center gap-1.5 truncate">
+              <span className="font-bold text-brand-gold flex items-center gap-1.5 truncate">
                 <Building2 className="w-3.5 h-3.5 flex-shrink-0" />
                 Oportunidad: Explorar 'Planes Bajo Techo' ({metrics.indoorPercentage}% Bajo Techo)
               </span>
@@ -231,7 +231,7 @@ export function WeatherOpportunityWidget({ events = [] }) {
 
           {/* Barrita de Progreso Simplificada y Contador */}
           <div className="flex items-center gap-2.5">
-            <div className="w-28 sm:w-40 h-1.5 bg-slate-800 rounded-full overflow-hidden flex flex-shrink-0">
+            <div className="w-28 sm:w-40 h-1.5 bg-surface-elevated rounded-full overflow-hidden flex flex-shrink-0">
               <div
                 className={`h-full transition-all duration-500 ${
                   isFavorable ? 'bg-emerald-500 shadow-sm shadow-emerald-500/50' : 'bg-emerald-700/60'
@@ -242,15 +242,15 @@ export function WeatherOpportunityWidget({ events = [] }) {
               <div
                 className={`h-full transition-all duration-500 ${
                   !isFavorable
-                    ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-sm shadow-fuchsia-500/50'
-                    : 'bg-slate-700'
+                    ? 'bg-gradient-to-r from-[#FFB800] to-[#FF4518] shadow-sm shadow-brand-primary/40'
+                    : 'bg-surface-hover'
                 }`}
                 style={{ width: `${metrics.indoorPercentage}%` }}
                 title={`${metrics.indoorCount} bajo techo (${metrics.indoorPercentage}%)`}
               />
             </div>
 
-            <span className="text-[11px] text-slate-400 whitespace-nowrap">
+            <span className="text-[11px] text-ink-muted whitespace-nowrap">
               {isFavorable
                 ? `${metrics.outdoorCount} al aire libre`
                 : `${metrics.indoorCount} bajo techo`}
@@ -259,15 +259,15 @@ export function WeatherOpportunityWidget({ events = [] }) {
         </div>
 
         {/* 3. DERECHA: Pastillas (pills) sutiles de simulación */}
-        <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-[11px] font-medium flex-shrink-0 self-start sm:self-auto no-print print:hidden">
+        <div className="flex items-center gap-1 bg-canvas p-1 rounded-lg border border-border-subtle text-[11px] font-medium flex-shrink-0 self-start sm:self-auto no-print print:hidden">
           <button
             type="button"
             onClick={() => setMode('live')}
             disabled={loadingWeather}
             className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
               mode === 'live'
-                ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? 'bg-brand-primary text-white font-semibold shadow-sm'
+                : 'text-ink-muted hover:text-ink-primary hover:bg-surface-hover'
             }`}
             title="Sincronizar estación meteorológica en vivo (Open-Meteo)"
           >
@@ -283,7 +283,7 @@ export function WeatherOpportunityWidget({ events = [] }) {
             className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
               mode === 'clear'
                 ? 'bg-emerald-600 text-white font-semibold shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                : 'text-ink-muted hover:text-ink-primary hover:bg-surface-hover'
             }`}
             title="Simular buen tiempo"
           >
@@ -296,8 +296,8 @@ export function WeatherOpportunityWidget({ events = [] }) {
             onClick={() => setMode('rainy')}
             className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
               mode === 'rainy'
-                ? 'bg-fuchsia-600 text-white font-semibold shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? 'bg-surface-hover text-brand-gold border border-brand-gold/40 font-semibold shadow-sm'
+                : 'text-ink-muted hover:text-ink-primary hover:bg-surface-hover'
             }`}
             title="Simular lluvia"
           >
