@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'EvenGo - Agenda de Buenos Aires',
         short_name: 'EvenGo',
         description: 'Descubrí los mejores eventos culturales, musicales y gastronómicos de Buenos Aires.',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#0B0B0D',
+        background_color: '#0B0B0D',
         display: 'standalone',
         icons: [
           {

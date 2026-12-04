@@ -83,6 +83,14 @@ describe('Dashboard Component - Executive PDF & CSV Export', () => {
     });
   };
 
+  const getExpectedToday = () => {
+    const d = new Date();
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
   it('renders the Executive Print Header with date and title', async () => {
     await renderDashboard();
 
@@ -90,7 +98,7 @@ describe('Dashboard Component - Executive PDF & CSV Export', () => {
     expect(executiveHeader).not.toBeNull();
     expect(executiveHeader.textContent).toContain('Radar Cultural');
     expect(executiveHeader.textContent).toContain('Reporte Ejecutivo');
-    expect(executiveHeader.textContent).toContain('02/09/2026');
+    expect(executiveHeader.textContent).toContain(getExpectedToday());
     expect(executiveHeader.textContent).toContain('EvenGo');
   });
 
@@ -100,7 +108,7 @@ describe('Dashboard Component - Executive PDF & CSV Export', () => {
     const printFooter = container.querySelector('footer.hidden.print\\:flex');
     expect(printFooter).not.toBeNull();
     expect(printFooter.textContent).toContain('EvenGo Buenos Aires');
-    expect(printFooter.textContent).toContain('02/09/2026');
+    expect(printFooter.textContent).toContain(getExpectedToday());
   });
 
   it('renders the export button dropdown trigger', async () => {

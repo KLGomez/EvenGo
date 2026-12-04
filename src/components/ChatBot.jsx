@@ -1,16 +1,18 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback, useContext } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { EventContext } from '../context/EventContext';
+import { focusEventCard, isEventLinkTarget } from '../utils/focusEventCard';
 
 /**
  * ChatBot: Asistente Virtual Conversacional & Concierge Ejecutivo de EvenGo.
  * Soporta itinerarios autónomos (plan_itinerary), clima, guardado de favoritos y descargas .ics.
- * 
+ *
  * @param {Object} [props]
  * @param {boolean} [props.isOpen] - Control externo opcional de visibilidad del modal
  * @param {Function} [props.onClose] - Callback invocado al cerrar el chat
+ * @param {Function} [props.onNavigateToAgenda] - Callback opcional para navegar a la agenda desde otras vistas
  */
-export default function ChatBot({ isOpen: isOpenProp, onClose }) {
+export default function ChatBot({ isOpen: isOpenProp, onClose, onNavigateToAgenda }) {
   const [isOpenInternal, setIsOpenInternal] = useState(false);
   const isOpen = isOpenProp !== undefined ? isOpenProp : isOpenInternal;
 
@@ -63,120 +65,18 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
   /**
    * Manejador de selección de evento recomendado:
    * 1. Cierra automáticamente la ventana flotante del chat (soporta estado interno y callback onClose).
-   * 2. Resuelve de forma tolerante el ID del evento (#event-1, event-1, #1, 1, /eventos/1, https://...).
-   * 3. Si hay filtros activos que ocultan el evento, los limpia con resetFilters().
-   * 4. Si el usuario está fuera de la agenda (ej: /radar-cultural), navega hacia la agenda.
-   * 5. Realiza scrollIntoView suave hacia la tarjeta del evento y aplica feedback visual destacado.
+   * 2. Delega normalización, cambio de vista, limpieza de filtros, scroll y highlight a focusEventCard.
    */
   const handleEventSelect = useCallback(
     (target) => {
       if (!target) return;
-
-      // 1. Cerrar automáticamente la ventana flotante del chat
       closeChat();
-
-      // 2. Extraer el identificador base de forma tolerante a cualquier formato
-      let cleanTarget = String(target).trim();
-      if (cleanTarget.includes('#')) {
-        cleanTarget = cleanTarget.split('#').pop();
-      }
-      if (cleanTarget.includes('/eventos/')) {
-        cleanTarget = cleanTarget.split('/eventos/')[1];
-      }
-      // Limpiar barras iniciales o query params restantes
-      cleanTarget = cleanTarget.replace(/^\/+/, '').split('/')[0].split('?')[0];
-
-      const idWithoutPrefix = cleanTarget.startsWith('event-')
-        ? cleanTarget.replace(/^event-/, '')
-        : cleanTarget;
-      const idWithPrefix = cleanTarget.startsWith('event-')
-        ? cleanTarget
-        : `event-${cleanTarget}`;
-
-      // 3. Función auxiliar para encontrar el elemento de la tarjeta en el DOM
-      const findElement = () => {
-        // A) Búsqueda directa por ID (segura y no propensa a excepciones de selector CSS)
-        let el =
-          document.getElementById(idWithPrefix) ||
-          document.getElementById(idWithoutPrefix) ||
-          document.getElementById(cleanTarget);
-        if (el) return el;
-
-        // B) Búsqueda por selectores CSS tolerantes
-        try {
-          el =
-            document.querySelector(`#${idWithPrefix}`) ||
-            document.querySelector(`#${cleanTarget}`) ||
-            document.querySelector(`[id="event-${idWithoutPrefix}"]`) ||
-            document.querySelector(`article[id*="${idWithoutPrefix}"]`);
-          if (el) return el;
-        } catch {
-          // Ignorar errores si el selector es inválido
-        }
-
-        // C) Búsqueda por coincidencia de texto en tarjetas de eventos
-        try {
-          const query = decodeURIComponent(idWithoutPrefix).toLowerCase().replace(/[-_]/g, ' ');
-          if (query.length >= 3) {
-            const articles = document.querySelectorAll('article[id^="event-"]');
-            for (const art of articles) {
-              if (art.textContent.toLowerCase().includes(query)) {
-                return art;
-              }
-            }
-          }
-        } catch {}
-
-        return null;
-      };
-
-      // 4. Si el usuario se encuentra en otra ruta (ej: /radar-cultural), navegar a la agenda
-      if (
-        typeof window !== 'undefined' &&
-        window.location.pathname !== '/' &&
-        !window.location.pathname.startsWith('/eventos')
-      ) {
-        window.location.href = `/#${idWithPrefix}`;
-        return;
-      }
-
-      // 5. Si el evento no está en el DOM pero existen filtros activos, limpiarlos para revelarlo
-      const initialEl = findElement();
-      if (!initialEl && typeof resetFilters === 'function') {
-        resetFilters();
-      }
-
-      // 6. Ejecutar scroll suave y resaltado con halo visual
-      const executeScroll = () => {
-        const el = findElement();
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          const highlightClasses = [
-            'ring-4',
-            'ring-pink-500',
-            'bg-indigo-900/40',
-            'scale-[1.03]',
-            'shadow-[0_0_40px_rgba(236,72,153,0.4)]',
-            'z-10',
-          ];
-          el.classList.add(...highlightClasses);
-          setTimeout(() => {
-            el.classList.remove(...highlightClasses);
-          }, 3000);
-          return true;
-        }
-        return false;
-      };
-
-      // Inmediato
-      executeScroll();
-
-      // Intentos escalonados para compensar el desmontaje del modal o la actualización de filtros
-      setTimeout(executeScroll, 60);
-      setTimeout(executeScroll, 160);
-      setTimeout(executeScroll, 380);
+      focusEventCard(target, {
+        resetFilters,
+        onChangeView: onNavigateToAgenda,
+      });
     },
-    [closeChat, resetFilters]
+    [closeChat, resetFilters, onNavigateToAgenda]
   );
 
   // Componentes de estilizado Markdown conectados con el cierre y navegación del chat
@@ -190,22 +90,12 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
       h3: ({ children }) => <h3 className="text-sm font-bold text-white mt-2 mb-1">{children}</h3>,
       h4: ({ children }) => <h4 className="text-[13px] font-bold text-white mt-1.5 mb-0.5">{children}</h4>,
       a: ({ href, children, ...props }) => {
-        const isEventLink =
-          Boolean(href) &&
-          (href.startsWith('#') ||
-            href.startsWith('event-') ||
-            href.includes('/eventos/') ||
-            href.includes('#event-') ||
-            !href.startsWith('http'));
+        const isEventLink = isEventLinkTarget(href);
 
         const handleClick = (e) => {
           if (isEventLink) {
             e.preventDefault();
             handleEventSelect(href);
-          } else if (href && href.includes('#event-')) {
-            e.preventDefault();
-            const anchor = '#' + href.split('#')[1];
-            handleEventSelect(anchor);
           }
         };
 
@@ -213,7 +103,7 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
           <a
             href={href || '#'}
             onClick={handleClick}
-            className="text-indigo-300 underline font-semibold hover:text-indigo-200 cursor-pointer inline-flex items-center gap-0.5"
+            className="text-brand-gold underline font-semibold hover:text-brand-primary cursor-pointer inline-flex items-center gap-0.5"
             {...props}
           >
             {children}
@@ -395,29 +285,29 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
       {/* Ventana de Chat Modal */}
       {isOpen && (
-        <div className="w-[90vw] sm:w-[370px] h-[500px] max-h-[82vh] mb-3 flex flex-col rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-white/10 shadow-2xl overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-bottom-3">
+        <div className="w-[90vw] sm:w-[370px] h-[500px] max-h-[82vh] mb-3 flex flex-col rounded-2xl bg-surface-elevated/95 backdrop-blur-xl border border-border-subtle shadow-2xl overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-bottom-3">
           {/* Header */}
-          <div className="px-3.5 py-2.5 bg-slate-950/80 border-b border-white/10 flex items-center justify-between">
+          <div className="px-3.5 py-2.5 bg-canvas/90 border-b border-border-subtle flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="relative">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-base shadow-md shadow-indigo-500/20">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-[#FFB800] via-[#FF4518] to-[#E11D74] flex items-center justify-center text-base shadow-md shadow-brand-primary/20">
                   ✨
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-slate-950 rounded-full" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-canvas rounded-full" />
               </div>
               <div>
                 <h3 className="text-white font-bold text-xs leading-tight flex items-center gap-1">
                   EvenGo Concierge
-                  <span className="px-1.5 py-0.2 text-[9px] bg-purple-500/20 text-purple-300 rounded font-mono border border-purple-500/30">
+                  <span className="px-1.5 py-0.2 text-[9px] bg-brand-gold/15 text-brand-gold rounded font-mono border border-brand-gold/30">
                     Ejecutivo 3.0
                   </span>
                 </h3>
-                <p className="text-slate-400 text-[11px]">Agente Autónomo & Planificador</p>
+                <p className="text-ink-muted text-[11px]">Agente Autónomo & Planificador</p>
               </div>
             </div>
             <button
               onClick={closeChat}
-              className="text-slate-400 hover:text-white hover:bg-white/10 p-1 rounded-md transition-colors text-xs"
+              className="text-ink-muted hover:text-white hover:bg-surface-hover p-1 rounded-md transition-colors text-xs"
               aria-label="Cerrar chat"
             >
               ✕
@@ -447,17 +337,17 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
                     data-testid="loading-message-bubble"
                     className="flex flex-col items-start animate-in fade-in duration-200"
                   >
-                    <div className="bg-slate-800 border border-white/10 text-slate-300 px-3 py-2 rounded-xl rounded-bl-xs flex items-center gap-1.5 shadow-md">
+                    <div className="bg-surface border border-border-subtle text-ink-secondary px-3 py-2 rounded-xl rounded-bl-xs flex items-center gap-1.5 shadow-md">
                       <div className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                        <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                        <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                        <span className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <span className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <span className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                       </div>
-                      <span className="text-[11px] text-slate-400 font-medium ml-1">
+                      <span className="text-[11px] text-ink-muted font-medium ml-1">
                         Planificando itinerario y logística...
                       </span>
                     </div>
-                    <span className="text-[9px] text-slate-500 mt-0.5 px-1">
+                    <span className="text-[9px] text-ink-subtle mt-0.5 px-1">
                       EvenGo AI Agent
                     </span>
                   </div>
@@ -480,8 +370,8 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
                   <div
                     className={`max-w-[90%] px-3 py-2 rounded-xl text-[13px] leading-relaxed ${
                       msg.role === 'user'
-                        ? 'bg-indigo-600 text-white rounded-br-xs shadow-md shadow-indigo-600/20'
-                        : 'bg-slate-800 text-slate-200 border border-white/10 rounded-bl-xs shadow-md'
+                        ? 'bg-brand-primary text-white rounded-br-xs shadow-md shadow-brand-primary/20'
+                        : 'bg-surface text-ink-primary border border-border-subtle rounded-bl-xs shadow-md'
                     }`}
                   >
                     {hasText && (
@@ -496,27 +386,27 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
 
                     {/* Tarjetas de Itinerarios Ejecutados */}
                     {hasItineraries && (
-                      <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-col gap-2">
+                      <div className="mt-3 pt-2.5 border-t border-border-subtle flex flex-col gap-2">
                         {msg.actions.itineraries.map((itin, idx) => (
                           <div
                             key={idx}
-                            className="bg-slate-950/70 border border-indigo-500/30 rounded-xl p-2.5 text-xs text-slate-200 flex flex-col gap-1.5"
+                            className="bg-canvas/80 border border-brand-primary/30 rounded-xl p-2.5 text-xs text-ink-primary flex flex-col gap-1.5"
                           >
                             <div className="flex items-center justify-between font-bold text-white text-[12px]">
                               <span>🗺️ {itin.title}</span>
-                              <span className="text-[10px] bg-indigo-500/30 text-indigo-200 px-1.5 py-0.5 rounded font-mono">
+                              <span className="text-[10px] bg-brand-gold/15 text-brand-gold px-1.5 py-0.5 rounded font-mono">
                                 {itin.date}
                               </span>
                             </div>
 
                             {/* Badge de Clima */}
                             {itin.weather && (
-                              <div className="text-[11px] text-slate-300 flex items-center gap-1.5 bg-slate-900/60 p-1.5 rounded-lg border border-white/5">
+                              <div className="text-[11px] text-ink-secondary flex items-center gap-1.5 bg-surface p-1.5 rounded-lg border border-border-subtle">
                                 <span>{itin.weather.willRain ? '🌧️' : '☀️'}</span>
                                 <span>
                                   Máx {itin.weather.tempMaxC}°C / Mín {itin.weather.tempMinC}°C
                                 </span>
-                                <span className="text-slate-400 text-[10px]">
+                                <span className="text-ink-muted text-[10px]">
                                   ({itin.weather.rainProbability}% prob. lluvia)
                                 </span>
                               </div>
@@ -524,16 +414,28 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
 
                             {/* Evento Principal con botón de anchor interno */}
                             {itin.primaryEvent && (
-                              <div className="flex items-center justify-between gap-2 bg-indigo-500/10 border border-indigo-500/20 p-1.5 rounded-lg">
+                              <div className="flex items-center justify-between gap-2 bg-brand-primary/10 border border-brand-primary/25 p-1.5 rounded-lg">
                                 <span
-                                  onClick={() => handleEventSelect(itin.primaryEvent.anchorLink || itin.primaryEvent.title)}
-                                  className="text-[11px] text-indigo-200 font-semibold truncate cursor-pointer hover:underline"
+                                  onClick={() =>
+                                    handleEventSelect(
+                                      itin.primaryEvent.anchorLink ||
+                                        itin.primaryEvent.id ||
+                                        itin.primaryEvent.title
+                                    )
+                                  }
+                                  className="text-[11px] text-brand-gold font-semibold truncate cursor-pointer hover:underline"
                                 >
                                   ⭐ {itin.primaryEvent.title}
                                 </span>
                                 <button
-                                  onClick={() => handleEventSelect(itin.primaryEvent.anchorLink || itin.primaryEvent.title)}
-                                  className="flex-shrink-0 text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-1 rounded-md font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                                  onClick={() =>
+                                    handleEventSelect(
+                                      itin.primaryEvent.anchorLink ||
+                                        itin.primaryEvent.id ||
+                                        itin.primaryEvent.title
+                                    )
+                                  }
+                                  className="flex-shrink-0 text-[10px] bg-brand-primary hover:bg-brand-primary-hover text-white px-2 py-1 rounded-md font-semibold transition-colors whitespace-nowrap cursor-pointer"
                                 >
                                   📍 Ver en EvenGo
                                 </button>
@@ -543,21 +445,21 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
                             {/* Eventos Alternativos con botones internos */}
                             {itin.alternativeEvents?.length > 0 && (
                               <div className="space-y-1">
-                                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Alternativas:</span>
+                                <span className="text-[10px] uppercase font-bold text-ink-muted tracking-wider">Alternativas:</span>
                                 {itin.alternativeEvents.map((ev, eIdx) => {
                                   const altTitle = ev.title || ev.titulo || 'Evento alternativo';
-                                  const altTarget = ev.anchorLink || altTitle;
+                                  const altTarget = ev.anchorLink || ev.id || altTitle;
                                   return (
                                     <div key={eIdx} className="flex items-center justify-between gap-2">
                                       <span
                                         onClick={() => handleEventSelect(altTarget)}
-                                        className="text-[11px] text-slate-300 truncate cursor-pointer hover:underline"
+                                        className="text-[11px] text-ink-secondary truncate cursor-pointer hover:underline"
                                       >
                                         {altTitle}
                                       </span>
                                       <button
                                         onClick={() => handleEventSelect(altTarget)}
-                                        className="flex-shrink-0 text-[10px] bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-0.5 rounded-md font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                                        className="flex-shrink-0 text-[10px] bg-surface-elevated hover:bg-surface-hover text-ink-primary border border-border-subtle px-2 py-0.5 rounded-md font-semibold transition-colors whitespace-nowrap cursor-pointer"
                                       >
                                         📍 Ver
                                       </button>
@@ -569,15 +471,15 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
 
                             {itin.timeline && (
                               <div className="space-y-1 my-1">
-                                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                                <span className="text-[10px] uppercase font-bold text-brand-primary tracking-wider">
                                   Cronograma Sugerido:
                                 </span>
                                 {itin.timeline.map((step, sIdx) => (
                                   <div key={sIdx} className="flex items-start gap-1.5 text-[11px]">
-                                    <span className="font-mono text-indigo-300 font-semibold w-10 flex-shrink-0">
+                                    <span className="font-mono text-brand-gold font-semibold w-10 flex-shrink-0">
                                       {step.time}
                                     </span>
-                                    <span className="text-slate-300">{step.activity}</span>
+                                    <span className="text-ink-secondary">{step.activity}</span>
                                   </div>
                                 ))}
                               </div>
@@ -585,7 +487,7 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
 
                             {/* Consejo de vestimenta/logística */}
                             {itin.logistics?.clothingTip && (
-                              <p className="text-[10px] italic text-slate-400 bg-white/5 p-1.5 rounded">
+                              <p className="text-[10px] italic text-ink-muted bg-surface p-1.5 rounded">
                                 💡 {itin.logistics.clothingTip}
                               </p>
                             )}
@@ -596,7 +498,7 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
 
                     {/* Acciones de Descarga de Calendario (.ics) */}
                     {hasInvites && (
-                      <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-col gap-1.5">
+                      <div className="mt-2.5 pt-2 border-t border-border-subtle flex flex-col gap-1.5">
                         <span className="text-[10px] font-semibold text-emerald-400 flex items-center gap-1">
                           📅 Pases de Calendario listos:
                         </span>
@@ -613,7 +515,7 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
                       </div>
                     )}
                   </div>
-                  <span className="text-[9px] text-slate-500 mt-0.5 px-1">
+                  <span className="text-[9px] text-ink-subtle mt-0.5 px-1">
                     {msg.role === 'user' ? 'Tú' : 'EvenGo AI Agent'}
                   </span>
                 </div>
@@ -626,15 +528,15 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
                 data-testid="loading-fallback-bubble"
                 className="flex flex-col items-start animate-in fade-in duration-200"
               >
-                <div className="bg-slate-800 border border-white/10 text-slate-300 px-3 py-2 rounded-xl rounded-bl-xs flex items-center gap-1.5 shadow-md">
+                <div className="bg-surface border border-border-subtle text-ink-secondary px-3 py-2 rounded-xl rounded-bl-xs flex items-center gap-1.5 shadow-md">
                   <div className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    <span className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <span className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <span className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                   </div>
-                  <span className="text-[11px] text-slate-400 font-medium ml-1">Planificando itinerario y logística...</span>
+                  <span className="text-[11px] text-ink-muted font-medium ml-1">Planificando itinerario y logística...</span>
                 </div>
-                <span className="text-[9px] text-slate-500 mt-0.5 px-1">
+                <span className="text-[9px] text-ink-subtle mt-0.5 px-1">
                   EvenGo AI Agent
                 </span>
               </div>
@@ -643,13 +545,13 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
             {/* Sugerencias Rápidas */}
             {messages.length === 1 && !isLoading && (
               <div className="pt-1">
-                <p className="text-slate-500 text-[11px] mb-1.5 font-medium">Sugerencias del Concierge:</p>
+                <p className="text-ink-subtle text-[11px] mb-1.5 font-medium">Sugerencias del Concierge:</p>
                 <div className="flex flex-col gap-1">
                   {promptSuggestions.map((sug, idx) => (
                     <button
                       key={idx}
                       onClick={() => handleSendMessage(sug)}
-                      className="text-left text-[11px] bg-white/5 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-200 border border-white/5 hover:border-indigo-500/30 px-2.5 py-1.5 rounded-lg transition-all"
+                      className="text-left text-[11px] bg-surface hover:bg-brand-primary/15 text-ink-secondary hover:text-white border border-border-subtle hover:border-brand-primary/40 px-2.5 py-1.5 rounded-lg transition-all"
                     >
                       {sug}
                     </button>
@@ -662,7 +564,7 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
           </div>
 
           {/* Formulario Input */}
-          <div className="p-2.5 bg-slate-950/90 border-t border-white/10 flex items-center gap-2">
+          <div className="p-2.5 bg-canvas/90 border-t border-border-subtle flex items-center gap-2">
             <input
               type="text"
               value={input}
@@ -670,12 +572,12 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
               onKeyDown={handleKeyDown}
               placeholder="Pide un plan, evento o sugerencia..."
               disabled={isLoading}
-              className="flex-1 bg-slate-900 border border-white/10 text-white placeholder-slate-500 text-[13px] rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 transition-all"
+              className="flex-1 bg-surface border border-border-subtle text-white placeholder-ink-subtle text-[13px] rounded-lg px-3 py-2 focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary disabled:opacity-50 transition-all"
             />
             <button
               onClick={() => handleSendMessage()}
               disabled={!input.trim() || isLoading}
-              className="w-9 h-9 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 active:scale-95 transition-all shadow-md shadow-indigo-500/20"
+              className="w-9 h-9 rounded-lg bg-gradient-to-r from-[#FFB800] via-[#FF4518] to-[#E11D74] flex items-center justify-center text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 active:scale-95 transition-all shadow-md shadow-brand-primary/20"
               aria-label="Enviar mensaje"
             >
               ➔
@@ -689,8 +591,8 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
         onClick={toggleChat}
         className={`group relative flex items-center justify-center p-3.5 rounded-full shadow-2xl transition-all duration-300 active:scale-95 ${
           isOpen
-            ? 'bg-slate-800 text-slate-300 border border-white/20 hover:bg-slate-700'
-            : 'bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-500 text-white shadow-indigo-500/30 hover:scale-105'
+            ? 'bg-surface-elevated text-ink-secondary border border-border-subtle hover:bg-surface-hover'
+            : 'bg-gradient-to-r from-[#FFB800] via-[#FF4518] to-[#E11D74] text-white shadow-brand-primary/30 hover:scale-105'
         }`}
         aria-label="Abrir asistente de IA"
       >
@@ -707,8 +609,8 @@ export default function ChatBot({ isOpen: isOpenProp, onClose }) {
 
         {!isOpen && (
           <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-pink-500" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-gold opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-brand-magenta" />
           </span>
         )}
       </button>
